@@ -1,0 +1,20 @@
+// Новая графика серии 8. Стиль — из прошлых серий.
+function kidHands(x,y,s=1,t=0,open=0){const p=.6+.4*Math.sin(t*5);return `<g transform="translate(${x},${y}) scale(${s})">
+ <circle cy="-40" r="${260+30*p}" fill="url(#emberR)" opacity=".85"/><circle cy="-40" r="140" fill="url(#glowR)" opacity="${.4+.2*p}"/>
+ <path d="M-60,-10 L-36,-56 L10,-66 L54,-34 L60,14 L26,56 L-30,52Z" fill="#3a1d10"/><path d="M-40,-10 L-24,-40 L8,-46 L38,-24 L40,8 L16,36 L-20,34Z" fill="#ff9a4a"/><circle cy="-10" r="14" fill="#fff6d0" opacity="${p}"/>
+ <g transform="translate(${-open*80},0) rotate(${-open*25})"><ellipse cx="-120" cy="30" rx="110" ry="70" fill="#e8c4a8"/>${[0,1,2,3].map(i=>`<rect x="${-120+i*30}" y="-40" width="26" height="80" rx="13" fill="#e8c4a8" transform="rotate(${-40+i*8} ${-110+i*30} 30)"/>`).join('')}<rect x="-300" y="20" width="160" height="80" rx="30" fill="#b8c8ea"/></g>
+ <g transform="translate(${open*80},0) rotate(${open*25})"><ellipse cx="120" cy="30" rx="110" ry="70" fill="#e8c4a8"/>${[0,1,2,3].map(i=>`<rect x="${40+i*30}" y="-40" width="26" height="80" rx="13" fill="#e8c4a8" transform="rotate(${40-i*8} ${50+i*30} 30)"/>`).join('')}<rect x="140" y="20" width="160" height="80" rx="30" fill="#b8c8ea"/></g></g>`;}
+function doseHUD(t,t0,t1){const k=Math.min(1,Math.max(0,(t-t0)/(t1-t0)));const v=(0.02+k*k*8.5);const red=k>.35;const p=red?(.7+.3*Math.sin(t*12)):1;
+ return `<g font-family="Inter" text-anchor="middle" opacity="${p}"><rect x="340" y="236" width="400" height="104" rx="18" fill="#000" opacity=".55"/>
+ <text x="540" y="272" font-size="24" font-weight="700" fill="${red?'#ffd24a':'#9fd8c8'}" letter-spacing="6">☢ ДОЗА</text>
+ <text x="540" y="326" font-size="52" font-weight="900" fill="${red?'#ff3030':'#e8fff6'}">${v.toFixed(2).replace('.',',')} Зв</text></g>`;}
+function rifle(x,y,s=1,ang=0){return `<g transform="translate(${x},${y}) rotate(${ang}) scale(${s})"><rect x="-40" y="-14" width="420" height="22" rx="6" fill="#1a1a1a"/><rect x="-200" y="-24" width="180" height="44" rx="14" fill="#4a2e1c"/><rect x="60" y="8" width="20" height="40" fill="#1a1a1a"/><circle cx="380" cy="-3" r="8" fill="#333"/></g>`;}
+function armBurn(x,y,s=1,t=0,k=1){const crack='M-20,120 L10,80 L0,40 L30,0 L20,-40 L50,-90 L30,-150 L60,-220 L40,-300 L70,-380';
+ return `<g transform="translate(${x},${y}) scale(${s})"><rect x="-90" y="-420" width="200" height="560" rx="80" fill="#c99a7a" transform="rotate(8)"/><rect x="-110" y="-640" width="240" height="260" rx="60" fill="#2a382f" transform="rotate(8)"/>
+ <path d="${crack}" stroke="#6dffd2" stroke-width="14" fill="none" stroke-linecap="round" stroke-dasharray="700" stroke-dashoffset="${700-700*k}"/><path d="${crack}" stroke="#fff" stroke-width="4" fill="none" stroke-dasharray="700" stroke-dashoffset="${700-700*k}"/>
+ <ellipse cx="20" cy="-100" rx="120" ry="${300*k}" fill="url(#glowR)" opacity="${.35*k}"/></g>`;}
+function blood(x,y,s=1){return `<g transform="translate(${x},${y}) scale(${s})"><path d="M0,0 q40,10 50,60 q10,50 -20,90 q-30,-20 -40,-70 q-10,-50 10,-80Z" fill="#7a1010" opacity=".9"/><circle cx="40" cy="170" r="10" fill="#7a1010"/></g>`;}
+function forestFires(t,n,t0){let s='';for(let i=0;i<n;i++){const x=60+((i*397)%960),y=1200+((i*211)%420),age=t-t0-i*.35;if(age<0)continue;const g=Math.min(1,age*3);s+=`<circle cx="${x}" cy="${y}" r="${(40+20*Math.sin(t*6+i))*g}" fill="url(#emberR)" opacity="${.9*g}"/><circle cx="${x}" cy="${y}" r="${8*g}" fill="#fff3c8"/>`}return s;}
+function fallingStar(x,y,s=1,t=0){return `<g transform="translate(${x},${y}) scale(${s})"><circle r="220" fill="url(#emberR)" opacity=".7"/><circle r="90" fill="url(#glowR)" opacity=".7"/><circle r="40" fill="#fff8e0"/>
+ ${[0,1,2,3].map(i=>`<path d="M0,0 L${Math.cos(i*Math.PI/2+t)*260},${Math.sin(i*Math.PI/2+t)*260}" stroke="#fff3c8" stroke-width="4" opacity=".5"/>`).join('')}<path d="M0,0 L-500,-700" stroke="#ffd27a" stroke-width="40" opacity=".25" stroke-linecap="round"/></g>`;}
+module.exports={kidHands,doseHUD,rifle,armBurn,blood,forestFires,fallingStar};
