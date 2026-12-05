@@ -31,6 +31,7 @@ rise = np.clip((t - s15) / 8, 0, 1)
 bed += 0.12*rise*np.sin(2*np.pi*220*t)*(0.5+0.5*np.sin(2*np.pi*3*t))
 fade = np.minimum(1, t/1.5) * np.minimum(1, (dur - t)/0.5)
 bed *= fade; bed /= np.abs(bed).max()
+q_ = int((T['lines'][13]['e'] + 2.4)*SR); bed[q_:q_+int(.35*SR)] = 0
 
 # ---- эффекты ----
 sfx = np.zeros(N)
@@ -109,8 +110,21 @@ add(gust(3)*.6, L[9]['s'], .5); add(clank(), wt(9, 'сунул') + .5, .8)
 n10 = int((end(10) - L[10]['s'])*SR); t10 = np.arange(n10)/SR
 add(np.sin(np.cumsum(2*np.pi*(200 + 900*t10/max(t10[-1],1e-3))/SR))*.35*np.minimum(1, t10/.5), L[10]['s'], .6)   # металл раскаляется
 add(whistle(.8)*.5, L[11]['s'] + .1, .4); add(boom(), wt(11, 'вспыхнула'), 1.0); add(splash(), wt(11, 'вспыхнула') + .05, .9)
-add(heart(), L[13]['s'] + .4, .6); add(heart(), wt(13, 'светились'), .9)
-te = L[13]['e'] + 1.0
+t12 = L[12]['s']; te13 = L[13]['e']
+n12 = int((te13 + .5 - t12)*SR); tt12 = np.arange(n12)/SR; ramp = tt12/tt12[-1]
+add(np.sin(np.cumsum(2*np.pi*(38 + 40*ramp)/SR))*(.15 + .6*ramp**2), t12, .9)        # нарастающий гул
+tc = t12 + .3; gap = 1.0                                                            # сердце всё быстрее
+while tc < te13 + .4:
+    add(heart(), tc, .5 + .4*(tc - t12)/(te13 - t12 + .4)); gap = max(.35, gap*.86); tc += gap
+for i in range(10): add(splash()[:int(.15*SR)]*.4, t12 + 1.0 + i*.4, .25)            # пузыри
+ts13 = wt(13, 'светились'); add(boom(), ts13, 1.0)
+n_s = int(1.2*SR); tt_s = np.arange(n_s)/SR; add(np.sin(2*np.pi*1320*tt_s)*np.exp(-tt_s*2.5)*.4, ts13, .6)   # высокий звон
+add(crack(), ts13 + .05, .5)
+q0 = te13 + .5; add(boom(), q0, 1.0)
+for i in range(30): add(splash()[:int(.2*SR)]*.5, q0 + .1 + i*.06, .4)               # вода вскипает
+for k in np.arange(q0 + .4, q0 + 1.9, .25): add(beep()*.7, k, .5)                     # писк отсчёта
+qe = q0 + 1.9                                                                        # обрыв в тишину
+te = qe + .35
 add(boom(), te, 1.0)
 n = int((T['end'] - te)*SR); tt = np.arange(n)/SR
 add((np.sin(2*np.pi*55*tt) + .5*np.sin(2*np.pi*82.4*tt))*np.minimum(1, tt/.3)*.5, te, .8)

@@ -60,12 +60,22 @@ S[10]=(lt,d)=>({cam:{z:lerp(1.1,1.4,ease(lt/d)),cx:540,cy:1150,x:Math.sin(lt*40)
 // 11 бросил — вода вспыхнула и погасла
 S[11]=(lt,d)=>{const tv=wt(11,'вспыхнула')-sceneStart(11),tg=wt(11,'погасла')-sceneStart(11),k=clamp(lt/(tv)),g=lt<tv?0:lt<tg?1:Math.max(0,1-(lt-tg)/.6);
  return {cam:{z:1.0,cx:540,cy:1350,x:lt>tv&&lt<tv+.5?Math.sin(lt*70)*14:0},svg:`${Q9.quarry(lt,g)}${lt<tv?Q9.hotBox(lerp(420,540,k),lerp(1150,1500,k*k),.35*(1-k*.5),1,lt):''}<rect width="1080" height="1920" fill="#e8fff8" opacity="${lt>tv&&lt<tv+.2?.7:0}"/>`};};
-// 12 тишина — мы успели
-S[12]=(lt,d)=>({cam:{z:lerp(1.0,1.08,lt/d),cx:540,cy:1300},svg:`${Q9.quarry(lt*.3,0)}${place(A.nikita({}),330,1180,.7)}${place(G.girl({}),250,1180,.5)}${tint('#1a2a4a',.15)}`});
-// 13 глаза Маши светятся бирюзовым
-S[13]=(lt,d)=>{const ts=wt(13,'светились')-sceneStart(13),k=ease((lt-ts+.2)/.5),tEnd=T.lines[13].e-sceneStart(13)+1.0,tx=clamp((lt-tEnd)/.5);
- return {cam:{z:lerp(1.0,1.15,lt/d),cx:540,cy:1000},svg:`${Q9.quarry(lt*.3,0)}${dark(.4)}${place(G.girl({}),540,2700,4.4)}${Q9.glowEyes(540,1072,k,lt)}${tint('#6dffd2',k*.08)}${flash(lt,ts,.3,'#6dffd2')}
- ${dark(tx*.85)}<g opacity="${tx}" font-family="Inter" text-anchor="middle"><text x="540" y="900" font-size="64" font-weight="900" fill="#ff9a4a" letter-spacing="4">ПАДЕНИЕ МЕТЕОРИТА</text><text x="540" y="1010" font-size="54" font-weight="700" fill="#6dffd2">Серия 10 — скоро</text></g>`};};
+// 12 тишина — мы успели (обманчивый покой: пузыри, красное свечение из глубины, столб света разгорается)
+S[12]=(lt,d)=>{const k=clamp(lt/d);let bub='';for(let i=0;i<Math.floor(k*14);i++){const ph=(lt*1.3+i*.37)%1;bub+=`<circle cx="${300+hash(i)*480}" cy="${1520-ph*40}" r="${4+ph*8}" fill="none" stroke="#7a8a9a" stroke-width="2" opacity="${1-ph}"/>`}
+ return {cam:{z:lerp(1.0,1.18,k),cx:420,cy:1300},svg:`${Q9.quarry(lt*.3,0)}<ellipse cx="540" cy="1520" rx="${120+k*160}" ry="${40+k*50}" fill="#ff3020" opacity="${k*.35*(.6+.4*Math.sin(lt*3))}" filter="url(#blur20)"/>${bub}
+ <g opacity="${.4+k*.6}">${Q9.beamPillar(900,760,.35+k*.1,lt)}</g>${place(A.nikita({}),330,1180,.7)}${place(G.girl({}),250,1180,.5)}${tint('#1a2a4a',.15)}`};};
+// 13 глаза Маши — нарастание, вспышка, сбой; последний удар: карьер вскипает, «ДО СЛИЯНИЯ 00:59»
+S[13]=(lt,d)=>{const ts=wt(13,'светились')-sceneStart(13),k=ease((lt-ts+.15)/.35),te=T.lines[13].e-sceneStart(13);
+ const beat=Math.pow(Math.abs(Math.sin(lt*(3+lt*.9))),10),glitch=lt>ts&&lt<ts+.45&&hash(Math.floor(lt*30))>.5;
+ if(lt<te+.5){const z=lerp(1.0,1.6,ease(lt/(te+.5)));return {cam:{z,cx:540,cy:1072,x:(lt>ts&&lt<ts+.6?Math.sin(lt*80)*12:0)+(glitch?24:0)},svg:`${Q9.quarry(lt*.3,0)}${dark(.4)}${place(G.girl({}),540,2700,4.4)}${Q9.glowEyes(540,1072,k,lt)}
+  ${glitch?`<g opacity=".5" transform="translate(-18,0)">${Q9.glowEyes(540,1072,1,lt)}</g><rect y="${hash(Math.floor(lt*30)+1)*1700}" width="1080" height="${40+hash(Math.floor(lt*30)+2)*120}" fill="#6dffd2" opacity=".18"/>`:''}
+  <rect width="1080" height="1920" fill="url(#vig)" opacity="${beat*.8}"/>${tint('#6dffd2',k*.1)}${flash(lt,ts,.55,'#e8fff8')}`};}
+ const q=lt-te-.5,boil=clamp(q/.6),tx=clamp((q-1.9)/.4);let bub='';for(let i=0;i<40;i++){const ph=(lt*2.2+i*.29)%1;bub+=`<circle cx="${80+hash(i)*920}" cy="${1560-ph*120}" r="${6+ph*18}" fill="none" stroke="#ffb090" stroke-width="3" opacity="${(1-ph)*boil}"/>`}
+ const hud=q>.4&&q<1.9?`<g font-family="Inter" text-anchor="middle" opacity="${Math.sin(lt*14)>-.3?1:.4}"><rect x="340" y="236" width="400" height="104" rx="18" fill="#000" opacity=".6"/><text x="540" y="272" font-size="24" font-weight="700" fill="#ff6a5a" letter-spacing="5">ДО СЛИЯНИЯ</text><text x="540" y="326" font-size="52" font-weight="900" fill="#ff3030">00:59:${String(99-Math.floor((q-.4)*60)%100).padStart(2,'0')}</text></g>`:'';
+ if(q>1.9)return {cam:{z:1,cx:540,cy:960},svg:`${dark(1)}<g opacity="${tx}" font-family="Inter" text-anchor="middle"><text x="540" y="900" font-size="64" font-weight="900" fill="#ff9a4a" letter-spacing="4">ПАДЕНИЕ МЕТЕОРИТА</text><text x="540" y="1010" font-size="54" font-weight="700" fill="#6dffd2">Серия 10 — скоро</text></g>`};
+ return {cam:{z:lerp(1.1,1.3,boil),cx:540,cy:1450,x:Math.sin(lt*60)*10*boil,y:Math.cos(lt*50)*8*boil},svg:`${Q9.quarry(lt,0)}<ellipse cx="540" cy="1520" rx="${250+boil*170}" ry="${80+boil*90}" fill="#ff3020" opacity="${.25+boil*.35}" filter="url(#blur40)"/><ellipse cx="540" cy="1520" rx="${90+boil*60}" ry="${30+boil*30}" fill="#ffb060" opacity="${.5*boil}" filter="url(#blur20)"/>${bub}
+  ${[...Array(6)].map((_,i)=>`<ellipse cx="${150+i*160}" cy="${1350-boil*200-((lt*80+i*50)%200)}" rx="140" ry="60" fill="#c8c0c0" opacity="${.25*boil}" filter="url(#blur20)"/>`).join('')}
+  ${flash(lt,te+.5,.5,'#ff6040')}${q>1.9?dark(1):''}<g opacity="${tx}" font-family="Inter" text-anchor="middle"><text x="540" y="900" font-size="64" font-weight="900" fill="#ff9a4a" letter-spacing="4">ПАДЕНИЕ МЕТЕОРИТА</text><text x="540" y="1010" font-size="54" font-weight="700" fill="#6dffd2">Серия 10 — скоро</text></g>`};};
 
 // ---------- субтитры ----------
 const KEY={звезда:'#fff3c8',взорвалась:'#ff5a4a',ядро:'#ff3030',магнит:'#6dffd2',компаса:'#ffd24a',майору:'#ffd24a',тянутся:'#6dffd2',сольются:'#ff3030',посёлка:'#ff9a4a',ящик:'#c0c8d0',первое:'#ff9a4a',вода:'#7ab8ff',свинец:'#c0c8d0',карьер:'#7ab8ff',сорок:'#ffd24a',метров:'#ffd24a',звезде:'#fff3c8',рвалось:'#ff5a4a',машенька:'#ffd24a',рукав:'#ffd24a',обрыв:'#ff5a4a',второе:'#ff3030',краснеть:'#ff3030',вспыхнула:'#e8fff8',погасла:'#7ab8ff',тишина:'#ffffff',успели:'#6dffd2',глаза:'#6dffd2',бирюзовым:'#6dffd2'};
@@ -83,7 +93,7 @@ window.draw=function(t){let i=0;while(i<S.length-1&&t>=sceneEnd(i))i++;const st=
  const kw=T.words.filter(w=>w.s<=t&&KEY[w.w.toLowerCase().replace(/[^а-яё]/g,'')]).pop();if(kw)c.z*=1+.06*Math.exp(-(t-kw.s)*7);
  const cam=`translate(${540+c.x},${960+c.y}) scale(${c.z}) translate(${-c.cx},${-c.cy})`;
  const fadeIn=clamp(lt/.06),cut=i>0?fadeIn:1;
- const title=t<2.2?`<g font-family="Inter" text-anchor="middle" opacity="${clamp((2.2-t)/.4)}"><text x="540" y="390" font-size="30" font-weight="800" fill="#ff9a4a" letter-spacing="3">ПАДЕНИЕ МЕТЕОРИТА · СЕРИЯ 9</text></g>`:'';const hud=t>T.lines[3].s&&t<T.lines[11].s+.6?Q9.mergeHUD(t,T.lines[3].s,T.lines[11].s+.6):'';
+ const title=t<2.2?`<g font-family="Inter" text-anchor="middle" opacity="${clamp((2.2-t)/.4)}"><text x="540" y="390" font-size="30" font-weight="800" fill="#ff9a4a" letter-spacing="3">ПАДЕНИЕ МЕТЕОРИТА · СЕРИЯ 9</text></g>`:'';const _qe=T.lines[13].e+.5;const hud=t>T.lines[3].s&&t<T.lines[11].s+.6?Q9.mergeHUD(t,T.lines[3].s,T.lines[11].s+.6):(t>_qe+.4&&t<_qe+1.9?`<g font-family="Inter" text-anchor="middle" opacity="${Math.sin(t*14)>-.3?1:.4}"><rect x="340" y="236" width="400" height="104" rx="18" fill="#000" opacity=".6"/><text x="540" y="272" font-size="24" font-weight="700" fill="#ff6a5a" letter-spacing="5">ДО СЛИЯНИЯ</text><text x="540" y="326" font-size="52" font-weight="900" fill="#ff3030">00:59:${String(99-Math.floor((t-_qe-.4)*60)%100).padStart(2,'0')}</text></g>`:'');
  return `<svg xmlns="http://www.w3.org/2000/svg" width="1080" height="1920" viewBox="0 0 1080 1920">${A.defs()}
  <defs><radialGradient id="vig" cx=".5" cy=".5" r=".75"><stop offset=".55" stop-color="#000" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".85"/></radialGradient></defs>
  <rect width="1080" height="1920" fill="#000"/><g transform="${cam}">${r.svg}</g>
