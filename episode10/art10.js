@@ -1,0 +1,10 @@
+// Новая графика серии 10. Стиль — из прошлых серий.
+function sparks(cx,cy,t=0,n=14,r=220){let s='';for(let i=0;i<n;i++){const a=t*(.6+i%3*.2)+i*2.1,rr=r*(.6+.4*Math.sin(t*1.3+i));s+=`<circle cx="${cx+Math.cos(a)*rr}" cy="${cy+Math.sin(a)*rr*.7}" r="${3+(i%3)*2}" fill="#6dffd2" opacity="${.4+.5*Math.abs(Math.sin(t*2+i))}"/>`}return s;}
+function lightBar(x,y,s=1,t=0){const on=Math.sin(t*12)>0;return `<g transform="translate(${x},${y}) scale(${s})"><rect x="-70" y="-16" width="140" height="32" rx="10" fill="#111"/><rect x="-64" y="-11" width="60" height="22" rx="6" fill="${on?'#3070ff':'#0a1440'}"/><rect x="4" y="-11" width="60" height="22" rx="6" fill="${on?'#200808':'#ff2020'}"/>
+ <circle cx="${on?-34:34}" cy="0" r="120" fill="${on?'#3070ff':'#ff2020'}" opacity=".25" filter="url(#blur20)"/></g>`;}
+function holster(x,y,s=1){return `<g transform="translate(${x},${y}) scale(${s})"><rect x="-500" y="-60" width="1000" height="70" fill="#1a1d14"/><rect x="-30" y="-70" width="70" height="90" rx="8" fill="#5a4a30"/>
+ <path d="M60,-20 L200,-30 L210,120 L80,140Z" fill="#2a2018"/><rect x="90" y="-40" width="80" height="30" rx="6" fill="#111"/><circle cx="130" cy="80" r="8" fill="#888"/></g>`;}
+function crows(t,n=12){let s='';for(let i=0;i<n;i++){const k=((t*.5+i/n)%1),x=100+((i*233)%900)+Math.sin(t*3+i)*40,y=1300-k*1300;const f=Math.sin(t*20+i)*20;s+=`<path d="M${x-30},${y-f} Q${x},${y+10} ${x+30},${y-f} Q${x},${y} ${x-30},${y-f}Z" fill="#050505" opacity="${1-k*.6}"/>`}return s;}
+function drips(x,y,t=0,n=8){let s='';for(let i=0;i<n;i++){const k=((t*1.2+i/n)%1);s+=`<ellipse cx="${x-120+i*34}" cy="${y+k*260}" rx="7" ry="${10+k*8}" fill="#ffb347" opacity="${1-k}"/>`}return s;}
+function fallingTrees(t,x0,k){let s='';for(let i=0;i<7;i++){const x=x0-300+i*100,ang=Math.min(80,Math.max(0,(k*7-i)*60));s+=`<g transform="translate(${x},1250) rotate(${(i%2?1:-1)*ang})"><rect x="-14" y="-420" width="28" height="420" fill="#0a120f"/><path d="M0,-520 L60,-300 L-60,-300Z" fill="#0d1612"/></g>`}return s;}
+module.exports={sparks,lightBar,holster,crows,drips,fallingTrees};
