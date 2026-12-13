@@ -1,0 +1,51 @@
+// Графика «El Silbón». Тот же плоский стиль, что в сериале; палитра — лунная ночь льянос.
+function rnd(seed){let s=seed;return()=>{s=(s*16807)%2147483647;return s/2147483647;}}
+function sky(){return `<defs><linearGradient id="moonSky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#03060d"/><stop offset=".6" stop-color="#0b1a2a"/><stop offset="1" stop-color="#1a3040"/></linearGradient>
+ <radialGradient id="moonG"><stop offset="0" stop-color="#e8f4f0" stop-opacity=".9"/><stop offset="1" stop-color="#9fd8c8" stop-opacity="0"/></radialGradient></defs><rect width="1080" height="1920" fill="url(#moonSky)"/>`;}
+function stars(t=0,n=70){let s='';for(let i=0;i<n;i++){const x=((i*397)%1080),y=((i*211)%900);s+=`<circle cx="${x}" cy="${y}" r="${1+(i%3)}" fill="#cfe" opacity="${.25+.4*Math.abs(Math.sin(t*1.5+i))}"/>`}return s;}
+function moon(x=780,y=420,s=1){return `<circle cx="${x}" cy="${y}" r="${260*s}" fill="url(#moonG)" opacity=".5"/><circle cx="${x}" cy="${y}" r="${90*s}" fill="#e6efe8"/><circle cx="${x-25*s}" cy="${y-15*s}" r="${18*s}" fill="#cfd8d2"/><circle cx="${x+30*s}" cy="${y+25*s}" r="${12*s}" fill="#cfd8d2"/>`;}
+function grass(t=0,y0=1250,col='#2a3a2a',seed=3,wind=1){const r=rnd(seed);let s=`<rect y="${y0}" width="1080" height="${1920-y0}" fill="${col}"/>`;for(let i=0;i<140;i++){const x=r()*1100-10,y=y0+r()*(1920-y0),h=40+r()*90,b=Math.sin(t*1.6*wind+x*.01)*18*wind;s+=`<path d="M${x},${y} q${b/2},-${h/2} ${b},-${h}" stroke="${i%3?'#4a5a3a':'#6a7448'}" stroke-width="${3+r()*3}" fill="none" opacity=".85"/>`}return s;}
+function loneTree(x=200,y=1250,s=1){return `<g transform="translate(${x},${y}) scale(${s})"><path d="M-12,0 L-8,-260 L8,-260 L12,0Z" fill="#05080a"/><path d="M0,-240 L-120,-330 M0,-260 L90,-380 M-6,-300 L-60,-420 M4,-320 L40,-440" stroke="#05080a" stroke-width="12" stroke-linecap="round"/>
+ <ellipse cx="-20" cy="-380" rx="170" ry="60" fill="#05080a"/></g>`;}
+function bgLlanos(t=0,o={}){return `${sky()}${stars(t)}${moon(o.mx??780,o.my??420,o.ms??1)}<path d="M0,1250 Q300,1220 540,1240 T1080,1230 L1080,1300 L0,1300Z" fill="#0a140f"/>${o.tree===false?'':loneTree(o.tx??200,1250,o.ts??1)}${o.farm?farm(o.fx??860,1238,o.fs??.35,t):''}${grass(t,1260,'#18221a',o.seed??3,o.wind??1)}`;}
+function farm(x,y,s=1,t=0){return `<g transform="translate(${x},${y}) scale(${s})"><rect x="-120" y="-100" width="240" height="100" fill="#04070a"/><path d="M-150,-100 L0,-190 L150,-100Z" fill="#04070a"/><rect x="-60" y="-70" width="50" height="40" fill="#ffb347" opacity="${.7+.3*Math.sin(t*3)}"/><circle cx="-35" cy="-50" r="90" fill="#ffb347" opacity=".15"/></g>`;}
+function moto(x,y,s=1,light=1){return `<g transform="translate(${x},${y}) scale(${s})"><circle cx="-140" cy="0" r="60" fill="#050505" stroke="#333" stroke-width="10"/><circle cx="140" cy="0" r="60" fill="#050505" stroke="#333" stroke-width="10"/>
+ <path d="M-140,0 L-40,-90 L80,-90 L140,0 M-40,-90 L0,0 L80,-90" stroke="#3a1414" stroke-width="16" fill="none"/><rect x="-80" y="-130" width="120" height="40" rx="14" fill="#5a1a14"/><path d="M110,-110 L150,-150" stroke="#222" stroke-width="10"/>
+ <circle cx="165" cy="-95" r="16" fill="${light?'#fff6d0':'#333'}"/>${light?'<path d="M180,-95 L700,-200 L700,20Z" fill="#fff6d0" opacity=".2"/>':''}</g>`;}
+function hero(o={}){const a=o.arm??6,b=o.arm2??-6;return `<g class="hero"><rect x="-50" y="-190" width="40" height="190" rx="10" fill="#1c2430"/><rect x="10" y="-190" width="40" height="190" rx="10" fill="#1c2430"/>
+ <path d="M-78,-390 Q0,-412 78,-390 L86,-170 L-86,-170Z" fill="#6a2a20"/><path d="M-78,-390 L-86,-170 L-30,-170 L-24,-400Z" fill="#5a221a"/>
+ <g transform="rotate(${a} -76 -380)"><rect x="-96" y="-380" width="32" height="190" rx="15" fill="#5a221a"/><circle cx="-80" cy="-188" r="16" fill="#b98a68"/></g>
+ <g transform="rotate(${b} 76 -380)"><rect x="64" y="-380" width="32" height="190" rx="15" fill="#6a2a20"/><circle cx="80" cy="-188" r="16" fill="#b98a68"/></g>
+ <rect x="-16" y="-418" width="32" height="30" fill="#9a7050"/><ellipse cx="0" cy="-466" rx="46" ry="54" fill="#b98a68"/><path d="M-48,-476 Q-46,-528 0,-526 Q46,-528 48,-476 Q30,-506 0,-500 Q-30,-506 -48,-476Z" fill="#14100c"/>
+ <ellipse cx="-15" cy="-470" rx="5" ry="${o.wide?8:6}" fill="#111"/><ellipse cx="15" cy="-470" rx="5" ry="${o.wide?8:6}" fill="#111"/><path d="M-26,-488 L-6,${o.wide?-496:-484} M6,${o.wide?-496:-484} L26,-488" stroke="#14100c" stroke-width="6" stroke-linecap="round"/>
+ ${o.wide?'<ellipse cx="0" cy="-436" rx="9" ry="12" fill="#3a1410"/>':'<path d="M-10,-438 h20" stroke="#5a3a2c" stroke-width="4"/>'}</g>`;}
+function grandma(t=0){return `<g class="grandma"><path d="M-110,0 L-80,-300 Q0,-330 80,-300 L110,0Z" fill="#3a2a4a"/><path d="M-90,-290 Q0,-260 90,-290 L80,-200 Q0,-170 -80,-200Z" fill="#6a4a5a"/>
+ <ellipse cx="0" cy="-360" rx="50" ry="56" fill="#c8a080"/><path d="M-56,-370 Q-50,-430 0,-428 Q50,-430 56,-370 Q40,-400 0,-398 Q-40,-400 -56,-370Z" fill="#d8d8d8"/><circle cx="0" cy="-424" r="26" fill="#d8d8d8"/>
+ <path d="M-26,-366 q8,-6 16,0 M10,-366 q8,-6 16,0" stroke="#333" stroke-width="4" fill="none"/><path d="M-12,-330 h24" stroke="#7a4a3a" stroke-width="4"/>
+ <g transform="rotate(-150 70 -290)"><rect x="56" y="-290" width="30" height="170" rx="14" fill="#3a2a4a"/></g><rect x="-6" y="-370" width="12" height="60" rx="6" fill="#c8a080"/></g>`;}
+function hearth(t=0){let fl='';for(let i=0;i<4;i++){const h=80+30*Math.sin(t*9+i*2);fl+=`<path d="M${-60+i*40},0 Q${-60+i*40},${-h*.5} ${-50+i*40+Math.sin(t*7+i)*8},${-h} Q${-40+i*40},${-h*.5} ${-40+i*40},0Z" fill="${i%2?'#ffb347':'#ff6a1a'}"/>`}
+ return `<rect width="1080" height="1920" fill="#120a08"/><circle cx="540" cy="1500" r="${520+20*Math.sin(t*11)}" fill="url(#emberR)" opacity=".55"/><g transform="translate(540,1560)"><rect x="-200" y="0" width="400" height="160" fill="#1e140e"/><rect x="-140" y="-20" width="280" height="24" fill="#2a1a10"/>${fl}</g>`;}
+// Сильбон: неестественно высокий и худой, рваная одежда, широкая соломенная шляпа, лицо в тени. Рост ~1.6 обычного.
+function silbon(o={}){const sw=o.sway??0,k=o.reach??0;return `<g class="silbon" transform="rotate(${sw})">
+ <rect x="-26" y="-430" width="22" height="430" rx="8" fill="#0a0b0c"/><rect x="6" y="-430" width="22" height="430" rx="8" fill="#0a0b0c"/>
+ <path d="M-62,-860 Q0,-880 62,-860 L74,-410 L56,-380 L40,-420 L20,-380 L0,-420 L-20,-380 L-40,-420 L-56,-380 L-74,-410Z" fill="#141210"/>
+ <path d="M-62,-860 L-74,-410 L-56,-380 L-40,-420 L-30,-870Z" fill="#0d0c0b"/>
+ <g transform="rotate(${8+k*-40} -58 -850)"><rect x="-74" y="-850" width="20" height="420" rx="9" fill="#0d0c0b"/><path d="M-64,-430 l-14,60 M-64,-430 l0,66 M-64,-430 l14,60" stroke="#1a1816" stroke-width="7" stroke-linecap="round"/></g>
+ <g transform="rotate(${-8+k*40} 58 -850)"><rect x="54" y="-850" width="20" height="420" rx="9" fill="#141210"/><path d="M64,-430 l-14,60 M64,-430 l0,66 M64,-430 l14,60" stroke="#1a1816" stroke-width="7" stroke-linecap="round"/></g>
+ <rect x="-12" y="-900" width="24" height="44" fill="#1a1816"/><ellipse cx="0" cy="-950" rx="36" ry="52" fill="#0d0c0b"/>
+ <ellipse cx="0" cy="-990" rx="${190}" ry="34" fill="#8a7440"/><path d="M-70,-990 Q-60,-1090 0,-1092 Q60,-1090 70,-990Z" fill="#9a8450"/><path d="M-70,-1004 h140" stroke="#5a4a28" stroke-width="10"/>
+ ${[...Array(9)].map((_,i)=>`<path d="M${-180+i*45},-978 l${6-i%3*4},${16+i%2*10}" stroke="#7a6438" stroke-width="5"/>`).join('')}
+ ${o.eyes?`<circle cx="-12" cy="-948" r="4" fill="#cfe8e0" opacity="${o.eyes}"/><circle cx="12" cy="-948" r="4" fill="#cfe8e0" opacity="${o.eyes}"/>`:''}
+ ${o.whistle?`<ellipse cx="0" cy="-920" rx="5" ry="6" fill="#000"/>`:''}</g>`;}
+function sack(x,y,s=1,t=0,twitch=0){const tw=twitch?Math.sin(t*25)*4:0;return `<g transform="translate(${x+tw},${y}) scale(${s})"><ellipse cx="0" cy="10" rx="170" ry="26" fill="#000" opacity=".5"/>
+ <path d="M-150,0 Q-170,-160 -60,-220 L-30,-260 L30,-260 L60,-220 Q170,-160 150,0Z" fill="#6a5a3a"/><path d="M-40,-250 Q0,-230 40,-250" stroke="#3a2e1c" stroke-width="10" fill="none"/>
+ <path d="M-100,-60 q40,-20 80,6 M20,-120 q40,-10 70,20" stroke="#4a3e26" stroke-width="5" fill="none"/>${[...Array(4)].map((_,i)=>`<path d="M${-120+i*70},-${20+i*30} l14,8" stroke="#3a2e1c" stroke-width="4"/>`).join('')}</g>`;}
+function door(open=0,t=0){return `<rect width="1080" height="1920" fill="#0a0806"/><rect x="0" y="0" width="1080" height="1920" fill="#20160e"/>
+ ${[...Array(12)].map((_,i)=>`<rect x="0" y="${i*170}" width="1080" height="6" fill="#120c08"/>`).join('')}
+ <rect x="250" y="500" width="580" height="1300" fill="${open>0?'#ffb347':'#0a0604'}" opacity="${open>0?.85:1}"/><circle cx="540" cy="1100" r="${400*open}" fill="url(#emberR)" opacity="${open}"/>
+ <g transform="translate(250,500) scale(${1-open*.85},1)"><rect width="580" height="1300" fill="#3a2414"/><rect x="40" y="40" width="500" height="560" fill="none" stroke="#2a180c" stroke-width="12"/><rect x="40" y="680" width="500" height="560" fill="none" stroke="#2a180c" stroke-width="12"/><circle cx="500" cy="660" r="16" fill="#8a7a50"/></g>
+ <rect x="230" y="480" width="620" height="20" fill="#1a100a"/><rect x="230" y="480" width="20" height="1340" fill="#1a100a"/><rect x="830" y="480" width="20" height="1340" fill="#1a100a"/>`;}
+function ruleCard(t=0,k=1){return `<rect width="1080" height="1920" fill="#000"/><g font-family="Inter" text-anchor="middle" opacity="${k}"><text x="540" y="820" font-size="46" font-weight="800" fill="#6dffd2" letter-spacing="2">СВИСТ БЛИЗКО —</text><text x="540" y="890" font-size="46" font-weight="800" fill="#e8fff8">ОН ДАЛЕКО.</text>
+ <text x="540" y="1010" font-size="46" font-weight="800" fill="#6dffd2" letter-spacing="2">СВИСТ ДАЛЕКО —</text><text x="540" y="1080" font-size="46" font-weight="900" fill="#ff4a3a">ОН УЖЕ РЯДОМ.</text></g>`;}
+function notes(cx,cy,t=0,k=1){const N=['до','ре','ми','фа','соль'];return `<g font-family="Inter" font-weight="900" text-anchor="middle">${N.map((n,i)=>{const p=((t*1.4+i*.2)%1);return `<text x="${cx+(i-2)*120}" y="${cy-p*160}" font-size="${44+p*20}" fill="#6dffd2" opacity="${(1-p)*k}">♪</text>`}).join('')}</g>`;}
+module.exports={sky,stars,moon,grass,loneTree,bgLlanos,farm,moto,hero,grandma,hearth,silbon,sack,door,ruleCard,notes};
