@@ -126,7 +126,9 @@ add(creak(1.4), L[13]['s'] + .1, .7)                                          # 
 add(whistle5(.3, .85), wt(13, 'засвистел') - .1, .8)                            # тихо засвистел
 te = L[13]['e'] + .25                                                          # резкая тишина
 n = int((T['end'] - te - 1.2)*SR)
-add(whistle5(.12, .7)[:max(1, n)], te + 1.2, .4)                                # последнее эхо свиста на титре
+add(whistle5(.55, .7)[:max(1, n)], te + .9, .8)
+n2 = int((T['end'] - te - .9)*SR); t2 = np.arange(n2)/SR
+add(np.sin(2*np.pi*55*t2)*np.minimum(1, t2/.5)*.5, te + .9, .6)                                # последнее эхо свиста на титре
 sfx /= max(1e-9, np.abs(sfx).max())
 
 def save(fn, x):

@@ -2,3 +2,4 @@ node_modules/
 *.mp4
 *.wav
 !серия*/*.mp4
+!silbon/видео/*.mp4
