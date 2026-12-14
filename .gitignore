@@ -3,3 +3,4 @@ node_modules/
 *.wav
 !серия*/*.mp4
 !silbon/видео/*.mp4
+!krampus/видео/*.mp4
