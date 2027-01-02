@@ -1,0 +1,28 @@
+<!doctype html><html><body style="margin:0;background:#000"><script type="importmap">{"imports":{"three":"./node_modules/three/build/three.module.js","three/addons/":"./node_modules/three/examples/jsm/"}}</script><canvas id="c" style="width:1080px;height:1920px"></canvas>
+<script type="module">
+import {THREE,character,building,street,setupRenderer,sunLights,pose,block,mat} from './world3d.js';
+const canvas=document.getElementById('c');const renderer=setupRenderer(canvas);
+const scene=new THREE.Scene();scene.background=new THREE.Color('#8cc4f0');scene.fog=new THREE.Fog('#a8d4f4',40,140);
+const {sun}=sunLights(scene);
+// улица: ряд зданий
+const cols=['#e88a6a','#6ac8a8','#f0c860','#8a9ae8','#e86a9a','#9ad870'];let x=-44;
+for(let i=0;i<12;i++){const w=8+(i*37%5);const b=building(w,3+(i*53%4),cols[i%6],i+3,.15);b.position.set(x+w/2,0,-10);scene.add(b);x+=w+.6;}
+for(let i=0;i<10;i++){const w=9;const b=building(w,4+(i%3),cols[(i+3)%6],i+30,.1);b.position.set(-40+i*10,0,44);b.rotation.y=Math.PI;scene.add(b);}
+street(scene);
+// фонари
+for(let i=-4;i<=4;i++){const p=block(.25,6,.25,'#3a3a42',{r:.05});p.position.set(i*12,3,-.8);scene.add(p);const l=block(1.2,.35,.6,'#3a3a42',{r:.08});l.position.set(i*12+.4,6,-.8);scene.add(l);}
+// герой и сестра
+const hero=character({face:'blank'});hero.position.set(0,0,3);scene.add(hero);
+const sis=character({shirt:'#e85a9a',pants:'#5a3a8a',hair:'#d8a040',longHair:true,face:'laugh'});scene.add(sis);
+const trailM=new THREE.MeshBasicMaterial({color:'#ff9ad8',transparent:true,opacity:.5});const trail=[];for(let i=0;i<14;i++){const s=new THREE.Mesh(new THREE.SphereGeometry(.5-i*.03,8,8),trailM.clone());scene.add(s);trail.push(s);}
+const people=[];const pc=['#e85a5a','#5ac85a','#d8a040','#8a5ae8','#e8e85a'];for(let i=0;i<8;i++){const p=character({shirt:pc[i%5],hair:['#111','#d8a040','#6a3a1a'][i%3],skin:['#f2c79c','#c88a5a','#8a5a3a'][i%3],face:'smile'});p.position.set(-30+i*8,0,i%2?-3.6:-1.6);p.rotation.y=i%2?-Math.PI/2:Math.PI/2;scene.add(p);people.push(p);}
+const camera=new THREE.PerspectiveCamera(42,1080/1920,.1,400);
+window.renderFrame=(t)=>{const k=Math.min(1,t/5);const e=k<.5?2*k*k:1-Math.pow(-2*k+2,2)/2;
+ camera.position.set(-16+16*e,24-18*e,36-20*e);camera.lookAt(0,4.6-1*e,3);
+ pose(hero,t,{headY:Math.sin(t*.8)*.2});
+ const fx=-26+t*11,fy=11+Math.sin(t*2)*1.2;sis.position.set(fx,fy,-2);sis.rotation.set(-1.1,Math.PI/2,0);pose(sis,t,{armL:-3,armR:-3});
+ trail.forEach((s,i)=>{s.position.set(fx-1.4-i*1.1,fy+2.2-Math.sin((t-i*.08)*2)*.4,-2);s.material.opacity=.5*(1-i/14);});
+ people.forEach((p,i)=>{p.position.x+=0;const dir=i%2?-1:1;p.position.x=-30+i*8+((t*2.2*dir)%20);pose(p,t+i,{walk:1,speed:7});});
+ renderer.render(scene,camera);return true;};
+window.ready=true;
+</script></body></html>

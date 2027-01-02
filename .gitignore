@@ -6,3 +6,5 @@ node_modules/
 !krampus/видео/*.mp4
 !roblox_story/видео/*.mp4
 !superpower/*/видео/*.mp4
+node_modules/
+!superpower/3d/видео/*.mp4
