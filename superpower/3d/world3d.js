@@ -52,7 +52,7 @@ export function building(w,floors,color,seed=1,lit=.2){const g=new THREE.Group()
  const trimC=new THREE.Color(color).multiplyScalar(1.15).getStyle();
  for(let f=0;f<=floors;f++){const ledge=block(w+.3,.22,d+.3,trimC,{r:.06});ledge.position.y=base+f*fh;g.add(ledge);}
  const cols=Math.max(1,Math.floor(w/2.4));const step=w/cols;
- const glassOff=mat('#3a5070',{roughness:.15,metalness:.4});const glassOn=mat('#ffe49a',{emissive:'#ffc860',emissiveIntensity:.9,roughness:.4});const frameM=mat(new THREE.Color(color).multiplyScalar(.5).getStyle());
+ const glassOff=mat('#3a5070',{roughness:.15,metalness:.4});const glassOn=mat('#ffe49a',{emissive:'#ffc060',emissiveIntensity:.55,roughness:.4});const frameM=mat(new THREE.Color(color).multiplyScalar(.5).getStyle());
  const winG=rbox(1.3,1.7,.18,.05),frameG=rbox(1.55,1.95,.14,.05),sillG=rbox(1.8,.16,.4,.04);
  for(let f=0;f<floors;f++)for(let c=0;c<cols;c++){const x=-w/2+step*(c+.5),y=base+f*fh+1.5;const on=r()<lit;
   const fr=new THREE.Mesh(frameG,frameM);fr.position.set(x,y,d/2+.05);g.add(fr);const gl=new THREE.Mesh(winG,on?glassOn:glassOff);gl.position.set(x,y,d/2+.11);g.add(gl);
@@ -75,3 +75,34 @@ export function street(scene,o={}){const road=block(200,.2,14,'#4a4a52',{r:.02,c
 export function setupRenderer(canvas,W=1080,H=1920){const r=new THREE.WebGLRenderer({canvas,antialias:true,preserveDrawingBuffer:true});r.setPixelRatio(1);r.setSize(W,H,false);r.shadowMap.enabled=true;r.shadowMap.type=THREE.PCFSoftShadowMap;r.toneMapping=THREE.ACESFilmicToneMapping;r.toneMappingExposure=1.05;r.outputColorSpace=THREE.SRGBColorSpace;return r;}
 export function sunLights(scene,o={}){const hemi=new THREE.HemisphereLight(o.sky??'#bfe0ff',o.ground??'#6a5a4a',o.hemi??.9);scene.add(hemi);
  const sun=new THREE.DirectionalLight(o.sun??'#fff1d6',o.sunI??2.6);sun.position.set(-30,50,35);sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);const sc=sun.shadow.camera;sc.left=-45;sc.right=45;sc.top=45;sc.bottom=-45;sc.near=1;sc.far=160;sun.shadow.bias=-.0004;sun.shadow.normalBias=.03;sun.shadow.radius=4;scene.add(sun);scene.add(sun.target);return {hemi,sun};}
+
+// ---------- синий час + приближение глобального освещения ----------
+import {EffectComposer} from 'three/addons/postprocessing/EffectComposer.js';
+import {RenderPass} from 'three/addons/postprocessing/RenderPass.js';
+import {UnrealBloomPass} from 'three/addons/postprocessing/UnrealBloomPass.js';
+import {OutputPass} from 'three/addons/postprocessing/OutputPass.js';
+export function gradientTex(stops){const c=document.createElement('canvas');c.width=4;c.height=512;const g=c.getContext('2d');const gr=g.createLinearGradient(0,0,0,512);stops.forEach(([o,col])=>gr.addColorStop(o,col));g.fillStyle=gr;g.fillRect(0,0,4,512);const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;return t;}
+export const BLUE_SKY=[[0,'#0a1238'],[.45,'#1e3a78'],[.72,'#4a5fa0'],[.86,'#c87a8a'],[1,'#ffb07a']];
+export const RED_SKY=[[0,'#1a0204'],[.5,'#5a0a06'],[.8,'#a82a0a'],[1,'#ff6a2a']];
+// окружение (IBL) из градиентного неба: мягкий «отражённый» свет неба на всех материалах
+export function skyEnvironment(renderer,stops,intensity=1){const pm=new THREE.PMREMGenerator(renderer);const sc=new THREE.Scene();
+ const geo=new THREE.SphereGeometry(50,32,16);const tex=gradientTex(stops);tex.mapping=THREE.EquirectangularReflectionMapping;
+ const m=new THREE.MeshBasicMaterial({map:gradientTex(stops),side:THREE.BackSide});const s=new THREE.Mesh(geo,m);sc.add(s);
+ const ground=new THREE.Mesh(new THREE.CircleGeometry(50,32),new THREE.MeshBasicMaterial({color:'#2a2a3a'}));ground.rotation.x=-Math.PI/2;ground.position.y=-2;sc.add(ground);
+ const rt=pm.fromScene(sc,.04);pm.dispose();return rt.texture;}
+export function blueHour(scene,renderer,o={}){scene.background=gradientTex(BLUE_SKY);scene.environment=skyEnvironment(renderer,BLUE_SKY);scene.environmentIntensity=o.env??.9;
+ scene.fog=new THREE.Fog('#2e3e70',45,170);
+ const hemi=new THREE.HemisphereLight('#6a8ad8','#3a2a3a',.55);scene.add(hemi);
+ const sun=new THREE.DirectionalLight('#ffa060',1.6);sun.position.set(-60,14,30);sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);const sc=sun.shadow.camera;sc.left=-50;sc.right=50;sc.top=40;sc.bottom=-40;sc.near=1;sc.far=200;sun.shadow.bias=-.0004;sun.shadow.normalBias=.04;sun.shadow.radius=5;scene.add(sun);scene.add(sun.target);
+ const bounce=new THREE.DirectionalLight('#8a6a9a',.35);bounce.position.set(20,-10,20);scene.add(bounce);   // отражённый от земли/стен свет
+ return {hemi,sun,bounce};}
+// контактная тень (мягкое затенение в месте касания) — дешёвая имитация ambient occlusion
+let aoTex=null;export function contactShadow(w,d,o=.55){if(!aoTex){const c=document.createElement('canvas');c.width=c.height=128;const g=c.getContext('2d');const gr=g.createRadialGradient(64,64,4,64,64,64);gr.addColorStop(0,'rgba(0,0,0,1)');gr.addColorStop(1,'rgba(0,0,0,0)');g.fillStyle=gr;g.fillRect(0,0,128,128);aoTex=new THREE.CanvasTexture(c);}
+ const m=new THREE.Mesh(new THREE.PlaneGeometry(w,d),new THREE.MeshBasicMaterial({map:aoTex,transparent:true,opacity:o,depthWrite:false}));m.rotation.x=-Math.PI/2;m.position.y=.03;m.renderOrder=1;return m;}
+export function wallAO(w,h=2.2,o=.45){const c=document.createElement('canvas');c.width=4;c.height=64;const g=c.getContext('2d');const gr=g.createLinearGradient(0,0,0,64);gr.addColorStop(0,'rgba(0,0,0,0)');gr.addColorStop(1,'rgba(0,0,0,1)');g.fillStyle=gr;g.fillRect(0,0,4,64);
+ const m=new THREE.Mesh(new THREE.PlaneGeometry(w,h),new THREE.MeshBasicMaterial({map:new THREE.CanvasTexture(c),transparent:true,opacity:o,depthWrite:false}));m.position.y=h/2;return m;}
+export function streetLamp(x,z,height=6,on=1){const g=new THREE.Group();const p=block(.25,height,.25,'#2a2a32',{r:.05});p.position.y=height/2;g.add(p);const arm=block(1.4,.2,.2,'#2a2a32',{r:.05});arm.position.set(.6,height,0);g.add(arm);
+ const bulb=new THREE.Mesh(new THREE.SphereGeometry(.32,14,14),new THREE.MeshStandardMaterial({color:'#fff1c8',emissive:'#ffd090',emissiveIntensity:on?4:0}));bulb.position.set(1.2,height-.25,0);g.add(bulb);
+ const l=new THREE.PointLight('#ffc070',on?22:0,16,1.6);l.position.set(1.2,height-.5,0);g.add(l);g.position.set(x,0,z);g.userData={bulb,light:l};return g;}
+export function makeComposer(renderer,scene,camera,o={}){const c=new EffectComposer(renderer);c.setPixelRatio(1);c.setSize(1080,1920);c.addPass(new RenderPass(scene,camera));
+ const bloom=new UnrealBloomPass(new THREE.Vector2(540,960),o.strength??.42,o.radius??.5,o.threshold??.9);c.addPass(bloom);c.addPass(new OutputPass());return {composer:c,bloom};}
