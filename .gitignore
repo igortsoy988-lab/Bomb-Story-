@@ -5,3 +5,4 @@ node_modules/
 !silbon/видео/*.mp4
 !krampus/видео/*.mp4
 !roblox_story/видео/*.mp4
+!superpower/*/видео/*.mp4
