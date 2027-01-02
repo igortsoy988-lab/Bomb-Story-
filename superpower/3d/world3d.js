@@ -6,7 +6,9 @@ const geoCache=new Map();
 export function rbox(w,h,d,r=.06){const k=[w,h,d,r].map(v=>v.toFixed(3)).join('_');if(!geoCache.has(k))geoCache.set(k,new RoundedBoxGeometry(w,h,d,3,Math.min(r,Math.min(w,h,d)/2.2)));return geoCache.get(k);}
 const matCache=new Map();
 export function mat(color,o={}){const k=color+JSON.stringify(o);if(!matCache.has(k))matCache.set(k,new THREE.MeshStandardMaterial(Object.assign({color,roughness:.62,metalness:0},o)));return matCache.get(k);}
-export function block(w,h,d,color,o={}){const m=new THREE.Mesh(rbox(w,h,d,o.r??.06),o.material||mat(color,o.m||{}));m.castShadow=o.cast!==false;m.receiveShadow=true;return m;}
+const boxCache=new Map();function pbox(w,h,d){const k=[w,h,d].join('_');if(!boxCache.has(k))boxCache.set(k,new THREE.BoxGeometry(w,h,d));return boxCache.get(k);}
+export let LITE=false;export function setLite(v){LITE=v;}
+export function block(w,h,d,color,o={}){const m=new THREE.Mesh((o.lite||LITE)?pbox(w,h,d):rbox(w,h,d,o.r??.06),o.material||mat(color,o.m||{}));m.castShadow=o.cast!==false;m.receiveShadow=true;return m;}
 function rnd(seed){let s=seed;return()=>{s=(s*16807)%2147483647;return s/2147483647;}}
 // ---------- лица (canvas-текстура) ----------
 const faceCache=new Map();
@@ -106,3 +108,20 @@ export function streetLamp(x,z,height=6,on=1){const g=new THREE.Group();const p=
  const l=new THREE.PointLight('#ffc070',on?22:0,16,1.6);l.position.set(1.2,height-.5,0);g.add(l);g.position.set(x,0,z);g.userData={bulb,light:l};return g;}
 export function makeComposer(renderer,scene,camera,o={}){const c=new EffectComposer(renderer);c.setPixelRatio(1);c.setSize(1080,1920);c.addPass(new RenderPass(scene,camera));
  const bloom=new UnrealBloomPass(new THREE.Vector2(540,960),o.strength??.42,o.radius??.5,o.threshold??.9);c.addPass(bloom);c.addPass(new OutputPass());return {composer:c,bloom};}
+
+// ---------- симуляция толпы: цели, разделение, обход препятствий, сглаженные повороты ----------
+export class Crowd{constructor(parent,n,o){this.o=o;this.agents=[];this.parent=parent;const r=rnd(o.seed||7);const pc=['#e85a5a','#5ac85a','#d8a040','#8a5ae8','#e8e85a','#5ae8e8','#e88ad8','#f0f0f0','#2a6ad8'];
+  setLite(true);for(let i=0;i<n;i++){const ch=character({shirt:pc[Math.floor(r()*pc.length)],pants:['#2a2a3a','#3a3a5a','#5a3a2a','#1a1a1a'][Math.floor(r()*4)],hair:['#111','#d8a040','#6a3a1a','#3a2414','#c8c8c8'][Math.floor(r()*5)],skin:['#f2c79c','#c88a5a','#8a5a3a','#e8b890'][Math.floor(r()*4)],face:'smile',longHair:r()<.35,tall:.9+r()*.2});
+   ch.traverse(m=>{if(m.isMesh)m.castShadow=r()<.5;});if(o.ao)ch.add(o.ao());parent.add(ch);
+   const p=o.spawn(r,i);const a={ch,pos:new THREE.Vector2(p.x,p.z),vel:new THREE.Vector2(),goal:o.goal(r,i,p),speed:o.speed?o.speed(r):1.6+r()*1.2,phase:r()*10,heading:0,rng:r,arrived:false,seed:i};this.agents.push(a);}
+  setLite(false);this.t=-1;this.snap=null;}
+ step(dt){const A=this.agents,o=this.o;const sep=o.sep??1.7;for(const a of A){const to=a.goal.clone().sub(a.pos);const dist=to.length();let desired=new THREE.Vector2();
+   if(dist>.25){desired.copy(to).multiplyScalar(1/dist).multiplyScalar(a.speed*Math.min(1,dist/(o.slow??2.5)));}else{a.arrived=true;if(o.newGoal){a.goal=o.newGoal(a.rng,a.seed,a.goal);a.arrived=false;}}
+   const push=new THREE.Vector2();for(const b of A){if(b===a)continue;const d=a.pos.clone().sub(b.pos);const l=d.length();if(l<sep&&l>1e-4)push.add(d.multiplyScalar((sep-l)/l*2.2));}
+   if(o.avoid)for(const ob of o.avoid){const d=a.pos.clone().sub(ob.p);const l=d.length();if(l<ob.r&&l>1e-4)push.add(d.multiplyScalar((ob.r-l)/l*4));}
+   const steer=desired.add(push).sub(a.vel).multiplyScalar(Math.min(1,dt*4));a.vel.add(steer);const sp=a.vel.length(),mx=a.speed*1.3;if(sp>mx)a.vel.multiplyScalar(mx/sp);a.pos.addScaledVector(a.vel,dt);
+   if(sp>.15){const h=Math.atan2(a.vel.x,a.vel.y);let dh=h-a.heading;while(dh>Math.PI)dh-=2*Math.PI;while(dh<-Math.PI)dh+=2*Math.PI;a.heading+=dh*Math.min(1,dt*6);}
+   a.phase+=dt*sp*3.2;a.walk=Math.min(1,sp/1.2);}}
+ update(t,dt=1/30){if(this.t<0||t<this.t){for(const a of this.agents){const r=a.rng;}this.reset();}while(this.t<t){this.step(dt);this.t+=dt;}
+  for(const a of this.agents){a.ch.position.set(a.pos.x,0,a.pos.y);if(this.o.faceGoalWhenStill&&a.walk<.2){const f=this.o.faceGoalWhenStill;a.heading+=(Math.atan2(f.x-a.pos.x,f.z-a.pos.y)-a.heading)*.08;}a.ch.rotation.y=a.heading;pose(a.ch,a.phase,{walk:a.walk,speed:1});}}
+ reset(){const r0=rnd(this.o.seed||7);this.agents.forEach((a,i)=>{const p=this.o.spawn(a.rng,i);a.pos.set(p.x,p.z);a.vel.set(0,0);a.heading=this.o.heading0??0;a.goal=this.o.goal(a.rng,i,p);a.arrived=false;});this.t=this.o.t0??0;}}
