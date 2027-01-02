@@ -2,7 +2,14 @@
 function rnd(seed){let s=seed;return()=>{s=(s*16807)%2147483647;return s/2147483647;}}
 function shade(hex,k){const n=parseInt(hex.slice(1),16);let r=(n>>16)&255,g=(n>>8)&255,b=n&255;r=Math.max(0,Math.min(255,Math.round(r*k)));g=Math.max(0,Math.min(255,Math.round(g*k)));b=Math.max(0,Math.min(255,Math.round(b*k)));return '#'+((1<<24)|(r<<16)|(g<<8)|b).toString(16).slice(1);}
 // коробка: x,y — левый верх передней грани; d — глубина (сдвиг вправо-вверх)
-function box(x,y,w,h,col,d=14){return `<path d="M${x},${y} l${d},${-d*.6} h${w} l${-d},${d*.6}Z" fill="${shade(col,1.25)}"/><path d="M${x+w},${y} l${d},${-d*.6} v${h} l${-d},${d*.6}Z" fill="${shade(col,.62)}"/><rect x="${x}" y="${y}" width="${w}" height="${h}" fill="${col}"/>`;}
+// коробка со скошенными (фасочными) рёбрами: светлая фаска сверху/слева, тёмная снизу/справа, мягкие углы
+function box(x,y,w,h,col,d=14){const b=Math.max(2,Math.min(9,Math.min(w,h)*.08));const top=shade(col,1.25),side=shade(col,.62);
+ return `<path d="M${x+b},${y} l${d},${-d*.6} h${w-b*2} q${b*.6},0 ${b},${b*.3} l${-d},${d*.6}Z" fill="${top}"/>
+ <path d="M${x+w},${y+b} l${d},${-d*.6} v${h-b*2} q0,${b*.6} ${-b*.3},${b} l${-d},${d*.6}Z" fill="${side}"/>
+ <rect x="${x}" y="${y}" width="${w}" height="${h}" rx="${b}" fill="${col}"/>
+ <path d="M${x+b},${y+b*.5} H${x+w-b} M${x+b*.5},${y+b} V${y+h-b}" stroke="${shade(col,1.38)}" stroke-width="${b*.8}" stroke-linecap="round" opacity=".55"/>
+ <path d="M${x+b},${y+h-b*.5} H${x+w-b} M${x+w-b*.5},${y+b} V${y+h-b}" stroke="${shade(col,.72)}" stroke-width="${b*.8}" stroke-linecap="round" opacity=".5"/>
+ <path d="M${x+w-b*.3},${y+b*.3} l${d},${-d*.6}" stroke="${shade(col,1.1)}" stroke-width="${b*.5}" opacity=".6"/>`;}
 function bdefs(){return `<defs>
  <linearGradient id="daySky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#6aa8e8"/><stop offset="1" stop-color="#cfe6ff"/></linearGradient>
  <linearGradient id="duskSky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2a2a5a"/><stop offset=".6" stop-color="#8a5a8a"/><stop offset="1" stop-color="#f0a878"/></linearGradient>
@@ -40,7 +47,25 @@ function char(o={},t=0){const c=Object.assign({skin:'#f2c79c',shirt:'#3a7ad8',pa
   ${c.hat?`<g transform="translate(0,-62)">${box(-62,-14,124,14,c.hat,14)}${box(-40,-60,80,46,c.hat,12)}</g>`:''}
   <g transform="translate(0,0)">${face(c.face,t,c)}</g></g></g>`;}
 function camera(x,y,s=1,t=0,ang=0,on=1){return `<g transform="translate(${x},${y}) scale(${s})">${box(-8,0,16,420,'#4a4a52',8)}<g transform="translate(0,-10) rotate(${ang})">${box(-10,-24,70,40,'#2a2a30',10)}<rect x="58" y="-14" width="14" height="20" fill="#111"/><circle cx="66" cy="-4" r="${on?7:4}" fill="${on?'#ff2a2a':'#401010'}"/>${on?`<circle cx="66" cy="-4" r="26" fill="url(#redScan)"/><path d="M72,-4 L520,-140 L520,140Z" fill="#ff2a2a" opacity=".1"/>`:''}</g></g>`;}
-function building(x,y,w,h,col,t,lit=.5,seed=1){const r=rnd(seed);let win='';for(let yy=y+30;yy<y+h-40;yy+=60)for(let xx=x+20;xx<x+w-40;xx+=50){const on=r()<lit;win+=`<rect x="${xx}" y="${yy}" width="28" height="34" fill="${on?'#ffe08a':shade(col,.55)}"/>`}return box(x,y,w,h,col,26)+win;}
+// модульное здание: цоколь (дверь, витрина, козырёк) + повторяющиеся этажные модули (окна с рамой/подоконником/бликом, пилястры, карнизы, балконы, кондиционеры) + парапет с баком и вентиляцией
+function winModule(x,y,w,h,col,on,r){const fr=shade(col,.55);return `<rect x="${x-4}" y="${y-4}" width="${w+8}" height="${h+8}" rx="3" fill="${fr}"/><rect x="${x}" y="${y}" width="${w}" height="${h}" rx="2" fill="${on?'#ffe49a':'#3a5070'}"/>
+ ${on?'':`<path d="M${x+4},${y+h-6} L${x+w*.55},${y+4}" stroke="#a8c8e8" stroke-width="5" opacity=".45"/>`}<path d="M${x+w/2},${y} V${y+h}" stroke="${fr}" stroke-width="3"/>
+ <rect x="${x-8}" y="${y+h+2}" width="${w+16}" height="8" rx="2" fill="${shade(col,1.3)}"/>${r<.12?`<rect x="${x+w-6}" y="${y+h-16}" width="26" height="20" rx="3" fill="#c8ccd0"/><rect x="${x+w-2}" y="${y+h-12}" width="18" height="12" fill="#8a9098"/>`:''}`;}
+function building(x,y,w,h,col,t,lit=.5,seed=1){const r=rnd(seed);const fh=110,base=130,floors=Math.max(1,Math.floor((h-base-40)/fh));const mods=Math.max(1,Math.floor((w-30)/86));const mw=(w-30)/mods;
+ let s=box(x,y,w,h,col,26);
+ // карнизы между этажами и пилястры
+ for(let f=0;f<=floors;f++){const yy=y+40+f*fh;s+=`<rect x="${x-4}" y="${yy-8}" width="${w+8}" height="10" rx="3" fill="${shade(col,1.18)}"/><rect x="${x-4}" y="${yy+2}" width="${w+8}" height="4" fill="${shade(col,.7)}" opacity=".6"/>`;}
+ for(let m=0;m<=mods;m++){s+=`<rect x="${x+12+m*mw}" y="${y+40}" width="8" height="${floors*fh}" fill="${shade(col,.82)}" opacity=".7"/>`;}
+ // этажные модули
+ for(let f=0;f<floors;f++)for(let m=0;m<mods;m++){const wx=x+24+m*mw+mw*.14,wy=y+58+f*fh;const rr=r();s+=winModule(wx,wy,mw*.6,fh*.5,col,rr<lit,r());
+  if(rr>.88&&f<floors-1)s+=`<rect x="${wx-10}" y="${wy+fh*.5+12}" width="${mw*.6+20}" height="10" fill="${shade(col,.5)}"/>${[...Array(5)].map((_,i)=>`<rect x="${wx-6+i*(mw*.6+12)/4}" y="${wy+fh*.5-10}" width="4" height="24" fill="${shade(col,.5)}"/>`).join('')}<rect x="${wx-10}" y="${wy+fh*.5-12}" width="${mw*.6+20}" height="4" fill="${shade(col,.5)}"/>`;}
+ // цоколь: дверь, витрина, козырёк
+ const gy=y+h-base;s+=`<rect x="${x}" y="${gy}" width="${w}" height="${base}" rx="4" fill="${shade(col,.78)}"/><rect x="${x+w*.38}" y="${gy+26}" width="${w*.24}" height="${base-26}" rx="3" fill="${shade(col,.4)}"/><circle cx="${x+w*.58}" cy="${gy+base*.6}" r="4" fill="#e8d070"/>
+  <rect x="${x+16}" y="${gy+30}" width="${w*.3}" height="${base*.5}" rx="3" fill="#ffe49a" opacity="${lit>.2?.8:.35}"/><rect x="${x+w*.66}" y="${gy+30}" width="${w*.3}" height="${base*.5}" rx="3" fill="#3a5070"/>
+  <path d="M${x+w*.34},${gy+22} h${w*.32} l14,-10 h${-w*.32}Z" fill="${shade(col,1.3)}"/>${[...Array(6)].map((_,i)=>`<rect x="${x+w*.34+i*w*.32/6}" y="${gy+10}" width="${w*.32/6}" height="14" fill="${i%2?'#ffffff':'#e85a5a'}"/>`).join('')}`;
+ // парапет, бак, вентиляция
+ s+=box(x-6,y-18,w+12,18,shade(col,.9),26);if(r()<.6)s+=box(x+w*.62,y-80,w*.22,62,'#8a7a6a',14)+`<rect x="${x+w*.62}" y="${y-60}" width="${w*.22}" height="6" fill="#5a4a3a"/>`;if(r()<.7)s+=box(x+w*.15,y-44,w*.18,26,'#b8bcc0',12);
+ return s;}
 function city(t,o={}){const sky=o.sky||'daySky';const night=sky==='nightSky';const cols=night?['#3a3a5a','#2a3a4a','#4a3a4a','#2a2a40']:['#e88a6a','#6ac8a8','#f0c860','#8a9ae8','#e86a9a'];
  let b='';[[-40,780,240,700],[210,880,200,600],[420,700,230,780],[660,820,200,660],[870,760,240,720]].forEach(([x,y,w,h],i)=>b+=building(x,y,w,h,cols[i%cols.length],t,night?.35:.15,i+3));
  return `<rect width="1080" height="1920" fill="url(#${sky})"/>${night?'':'<circle cx="860" cy="300" r="90" fill="#fff4c8"/>'}${b}<rect y="1480" width="1080" height="440" fill="${night?'#1a1a22':'#5a5a66'}"/><rect y="1480" width="1080" height="30" fill="${night?'#2a2a32':'#9a9aa6'}"/>
