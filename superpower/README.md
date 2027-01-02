@@ -14,3 +14,11 @@
 - `super_blocky.js` — блочные персонажи (копия roblox_story + лица laugh/strain).
 - `super_art.js` — полёт со шлейфом, молнии, собака + телепорт-вспышка, холодильник, торт, шкафчик «0», сцена POWER TEST, прожектор, толпа, злодей, воронка.
 - В каждой части: `ТЕКСТ.txt`, `теги.txt`, `voice.py` (en), `scenes.js`, `sound.py`, `render.js`, `mix.sh`.
+
+## 3D (с января 2027)
+- Движок: three.js 0.188 (MIT), установлен в `superpower/3d/` (`npm install` там; node_modules не в git).
+- `3d/world3d.js` — скруглённые блоки (RoundedBoxGeometry), модульные 3D-здания, персонажи с лицами-текстурами, улица, солнце с мягкими тенями.
+- `3d/subs3d.js` — субтитры поверх 3D (по словам, ключевые — цветом).
+- `3d/part1_3d.html` — Part 1 в 3D (город, кухня с холодильником, день рождения, школа, сцена POWER TEST с прожектором, красное небо, злодей).
+- Рендер: `node 3d/render3d.js part1_3d.html out.mp4 <сек> 30` (≈0,3 с/кадр), кадры: `node 3d/still3d.js page.html out.png t1,t2`.
+- Звук и тайминг — из 2D-версии части (`part1/sound.py`, `part1/timing.json`).
